@@ -1,0 +1,59 @@
+name: Build Uyanik iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-ios-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies & build web assets
+        run: |
+          npm install --legacy-peer-deps
+          npm run build
+
+      - name: Add and sync Capacitor iOS project
+        run: |
+          if [ ! -d "ios" ]; then npx cap add ios; fi
+          npx cap sync ios
+
+      - name: Archive unsigned iOS app
+        working-directory: ios/App
+        run: |
+          if [ -d "App.xcworkspace" ]; then
+            TARGET_FLAG="-workspace App.xcworkspace"
+          else
+            TARGET_FLAG="-project App.xcodeproj"
+          fi
+          xcodebuild $TARGET_FLAG \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath build/Uyanik.xcarchive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: Package unsigned IPA
+        working-directory: ios/App/build
+        run: |
+          mkdir -p Payload
+          cp -r Uyanik.xcarchive/Products/Applications/App.app Payload/
+          zip -r Uyanik-unsigned.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: uyanik-ios-ipa
+          path: ios/App/build/Uyanik-unsigned.ipa
