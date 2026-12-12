@@ -1,0 +1,12 @@
+{
+  "appId": "tr.tubitak.uyanik.app",
+  "appName": "Uyanık",
+  "webDir": "dist",
+  "server": {
+    "iosScheme": "capacitor"
+  },
+  "ios": {
+    "contentInset": "always",
+    "scrollEnabled": true
+  }
+}
